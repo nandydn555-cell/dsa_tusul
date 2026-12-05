@@ -28,6 +28,12 @@ public sealed class CarQueue
         Count++;
     }
 
+    public bool TryPeek([NotNullWhen(true)] out Car? car)
+    {
+        car = head?.Car;
+        return car is not null;
+    }
+
     public bool TryDequeue([NotNullWhen(true)] out Car? car)
     {
         if (head is null)
@@ -45,6 +51,19 @@ public sealed class CarQueue
 
         Count--;
         return true;
+    }
+
+    public bool ContainsId(int id)
+    {
+        for (var node = head; node is not null; node = node.Next)
+        {
+            if (node.Car.Id == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private sealed class Node(Car car)

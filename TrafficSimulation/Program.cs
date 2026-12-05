@@ -18,6 +18,10 @@ if (args is ["--queue-demo"])
     ShowEnqueue(queue, new Car(103, 3));
     ShowDequeue(queue);
 }
+else
+{
+    Environment.ExitCode = SimulatorConsole.Run(args);
+}
 
 static void ShowEnqueue(CarQueue queue, Car car)
 {
