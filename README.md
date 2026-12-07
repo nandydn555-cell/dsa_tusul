@@ -233,15 +233,7 @@ PASS optimizer: valid wait totals
 | Codex | Репо тохируулах, дизайн, өгөгдлийн бүтэц, үндсэн симуляц, консолын үзүүлэн, тест болон README бэлтгэх |
 | Claude Code | Төслийг удирдамжтай тулгаж дутуу зүйлийг шалгах, README-г Хавсралт 1-ийн загвараар засах, вэб хувилбарын уулзварын зургийг Kitbitz City загвараар шинэчлэх |
 
-Энэ репо дахь хэрэгжүүлэлтийг Codex бичсэн. Вэб хувилбарын уулзварын зураг (`TrafficSimulation.Web/Components/IntersectionView.razor`)-ийг Claude Code бичсэн. Удирдамжийн 6-р хэсэгт өгөгдлийн бүтэц болон үндсэн симуляцын кодыг оюутан өөрөө бичихээр заасан.
-
-Хэрэглэгчийн бичсэн жишээ prompt-ууд:
-
-- Codex: `ok enqueue tryDecuecue nem`
-- Codex: `yuve eniig tged yaj simulatorguigeer harhiin bagsh`
-- Codex: `12.5 nii udur duusahaar tuluvlu tusluu 12.6nd hamgaalahaar bolson`
-- Claude Code: `tusliin udirdamjiig unshaad tged dutuu bolon nemeh um bnu guyu uz`
-- Claude Code: `<Figma холбоос> eniig haraad iim zagvartai hivel goy um bishuu`
+Энэ репо дахь хэрэгжүүлэлтийг Codex бичсэн. Вэб хувилбарын уулзварын зураг (`TrafficSimulation.Web/Components/IntersectionView.razor`)-ийг Claude Code бичсэн. Удирдамжийн 6-р хэсэгт өгөгдлийн бүтэц болон үндсэн симуляцын кодыг оюутан өөрөө бичихээр заасан. Оюутан кодыг уншиж ойлгосон бөгөөд хамгаалалт дээр Queue, Stack-ийг самбар дээр өөрөө бичиж тайлбарлана.
 
 ## 8. Мэдэгдэж буй хязгаарлалт
 
