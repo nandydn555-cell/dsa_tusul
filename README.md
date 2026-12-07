@@ -78,6 +78,10 @@ dotnet run --project TrafficSimulation/TrafficSimulation.csproj -- --queue-demo
 dotnet run --project TrafficSimulation.Web/TrafficSimulation.Web.csproj
 ```
 
+Уулзварыг дээрээс харсан зургаар (`TrafficSimulation.Web/Components/IntersectionView.razor`) харуулна. Чиглэл бүрийн шулуун, баруун, зүүн эгнээнд дараалалд байгаа машин бүр зурагдана. Нэг эгнээнд 5-аас олон машин байвал үлдсэнийг `+N` гэж бичнэ. Гэрлэн дохио симуляцын төлвөөр асч, ослоор хаагдсан чиглэлд хаалт гарна. Зураг нь зөвхөн `Simulation.GetStatus`-ийн тоог уншина. Симуляц, өгөгдлийн бүтцийн кодыг өөрчлөхгүй.
+
+Барилга, хаалтын зургууд (`TrafficSimulation.Web/wwwroot/img/kitbitz/`) Figma Community дээрх Kitbitz City чимэглэлийн багцаас авсан, CC0 лицензтэй. Зам, гэрлэн дохио, машиныг тэр багцын өнгө, хэв маягаар SVG-ээр зурсан.
+
 Vercel-д `vercel.json` нь `scripts/build-web.sh`-г ажиллуулж, `dotnet publish`-ийн `wwwroot` файлуудыг байршуулна.
 
 ## 3. Өгөгдлийн бүтцүүд
@@ -227,9 +231,9 @@ PASS optimizer: valid wait totals
 | Хэрэгсэл | Зорилго |
 | --- | --- |
 | Codex | Репо тохируулах, дизайн, өгөгдлийн бүтэц, үндсэн симуляц, консолын үзүүлэн, тест болон README бэлтгэх |
-| Claude Code | Төслийг удирдамжтай тулгаж дутуу зүйлийг шалгах, README-г Хавсралт 1-ийн загвараар засах |
+| Claude Code | Төслийг удирдамжтай тулгаж дутуу зүйлийг шалгах, README-г Хавсралт 1-ийн загвараар засах, вэб хувилбарын уулзварын зургийг Kitbitz City загвараар шинэчлэх |
 
-Энэ репо дахь хэрэгжүүлэлтийг Codex бичсэн. Удирдамжийн 6-р хэсэгт өгөгдлийн бүтэц болон үндсэн симуляцын кодыг оюутан өөрөө бичихээр заасан.
+Энэ репо дахь хэрэгжүүлэлтийг Codex бичсэн. Вэб хувилбарын уулзварын зураг (`TrafficSimulation.Web/Components/IntersectionView.razor`)-ийг Claude Code бичсэн. Удирдамжийн 6-р хэсэгт өгөгдлийн бүтэц болон үндсэн симуляцын кодыг оюутан өөрөө бичихээр заасан.
 
 Хэрэглэгчийн бичсэн жишээ prompt-ууд:
 
@@ -237,6 +241,7 @@ PASS optimizer: valid wait totals
 - Codex: `yuve eniig tged yaj simulatorguigeer harhiin bagsh`
 - Codex: `12.5 nii udur duusahaar tuluvlu tusluu 12.6nd hamgaalahaar bolson`
 - Claude Code: `tusliin udirdamjiig unshaad tged dutuu bolon nemeh um bnu guyu uz`
+- Claude Code: `<Figma холбоос> eniig haraad iim zagvartai hivel goy um bishuu`
 
 ## 8. Мэдэгдэж буй хязгаарлалт
 

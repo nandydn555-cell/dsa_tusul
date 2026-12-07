@@ -1,0 +1,217 @@
+@using System.Globalization
+@using System.Text
+@using TrafficSimulation
+
+@* Kitbitz City-style top-down view of the intersection. Every approach is drawn in the
+   "North frame" (cars driving down the screen) and turned into place with Place/Point. *@
+<svg class="scene" viewBox="0 0 720 720" role="img" aria-label="@Summary()" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <pattern id="kb-tiles" width="24" height="24" patternUnits="userSpaceOnUse">
+            <rect width="24" height="24" fill="#a9a49e" />
+            <path d="M24 0H0V24" fill="none" stroke="#b6b1ab" stroke-width="2" />
+        </pattern>
+    </defs>
+
+    <rect width="720" height="720" fill="#4f4a46" />
+    @foreach (var (x, y) in Sidewalks)
+    {
+        <rect x="@F(x)" y="@F(y)" width="310" height="310" rx="28" fill="url(#kb-tiles)" stroke="#8c8781" stroke-width="4" />
+    }
+    @foreach (var (x, y) in Blocks)
+    {
+        <rect x="@F(x)" y="@F(y)" width="274" height="274" rx="18" fill="#c8c2b9" />
+    }
+
+    @foreach (Direction approach in Approaches)
+    {
+        <g class="markings" transform="rotate(@((int)approach * 90) 360 360)">
+            <path class="dash" d="M300 0V226M330 0V226M390 0V226M420 0V226" />
+            <path class="center" d="M360 0V226" />
+            <path class="stop" d="M270 228H360" />
+            @for (int bar = 0; bar < 10; bar++)
+            {
+                <rect class="zebra" x="@(276 + 18 * bar)" y="234" width="10" height="32" />
+            }
+            @for (int lane = 0; lane < Lanes.Length; lane++)
+            {
+                int cx = 285 + 30 * lane;
+                <path class="arrow" d="@ArrowShaft(Lanes[lane], cx)" />
+                <path class="arrow-head" d="@ArrowHead(Lanes[lane], cx)" />
+            }
+        </g>
+    }
+
+    <image href="img/kitbitz/building-brown.png" x="20" y="10" width="116" height="150" />
+    <image href="img/kitbitz/building-teal.png" x="584" y="10" width="133" height="150" />
+    <image href="img/kitbitz/building-orange.png" x="20" y="560" width="137" height="150" />
+    <image href="img/kitbitz/building-maroon.png" x="600" y="560" width="104" height="150" />
+    @foreach (var (x, y) in Trees)
+    {
+        <ellipse cx="@(x + 6)" cy="@(y + 8)" rx="24" ry="14" fill="rgba(0,0,0,.2)" />
+        <circle cx="@x" cy="@y" r="22" fill="#4b9a31" />
+        <circle cx="@(x - 8)" cy="@(y - 6)" r="13" fill="#5fb03f" />
+        <circle cx="@(x + 9)" cy="@(y - 3)" r="11" fill="#5fb03f" />
+        <circle cx="@(x - 6)" cy="@(y - 10)" r="6" fill="#86cc5c" />
+    }
+
+    @foreach (Direction approach in Approaches)
+    {
+        DirectionStatus status = Simulation.GetStatus(approach);
+        <g data-approach="@approach">
+            @for (int lane = 0; lane < Lanes.Length; lane++)
+            {
+                Turn turn = Lanes[lane];
+                int waiting = Waiting(status, turn);
+                double laneX = 270 + 30 * lane;
+                <g data-lane="@turn" data-cars="@waiting">
+                    @for (int slot = 0; slot < Math.Min(waiting, MaxCars); slot++)
+                    {
+                        double carY = 188 - 38 * slot;
+                        Box body = Place(approach, laneX + 5, carY, 20, 32);
+                        Box glass = Place(approach, laneX + 8, carY + 21, 14, 7);
+                        <rect class="car-shadow" x="@F(body.X + 2)" y="@F(body.Y + 3)" width="@F(body.W)" height="@F(body.H)" rx="5" />
+                        <rect class="car" x="@F(body.X)" y="@F(body.Y)" width="@F(body.W)" height="@F(body.H)" rx="5"
+                              fill="@CarColors[(lane * 3 + (int)approach * 2 + slot) % CarColors.Length]" />
+                        <rect class="glass" x="@F(glass.X)" y="@F(glass.Y)" width="@F(glass.W)" height="@F(glass.H)" rx="2" />
+                    }
+                    @if (waiting > MaxCars)
+                    {
+                        var (badgeX, badgeY) = Point(approach, laneX + 15, 20);
+                        <g class="badge">
+                            <rect class="more-pill" x="@F(badgeX - 14)" y="@F(badgeY - 10)" width="28" height="20" rx="10" />
+                            <text class="more" x="@F(badgeX)" y="@F(badgeY)" text-anchor="middle" dominant-baseline="central">@Hidden(waiting)</text>
+                        </g>
+                    }
+                </g>
+            }
+
+            @{ Box housing = Place(approach, 238, 192, 20, 52); }
+            <g class="light" data-light="@status.Light">
+                <rect x="@F(housing.X + 3)" y="@F(housing.Y + 4)" width="@F(housing.W)" height="@F(housing.H)" rx="6" fill="rgba(0,0,0,.25)" />
+                <rect x="@F(housing.X)" y="@F(housing.Y)" width="@F(housing.W)" height="@F(housing.H)" rx="6" fill="#3d434a" />
+                @for (int lamp = 0; lamp < 3; lamp++)
+                {
+                    Light lampLight = lamp switch { 0 => Light.Red, 1 => Light.Yellow, _ => Light.Green };
+                    bool on = lampLight == status.Light;
+                    var (lampX, lampY) = Point(approach, 248, 205 + 13 * lamp);
+                    @if (on)
+                    {
+                        <circle class="glow" cx="@F(lampX)" cy="@F(lampY)" r="10" fill="@LampColor(lampLight)" opacity=".35" />
+                    }
+                    <circle class="@(on ? "on" : "off")" cx="@F(lampX)" cy="@F(lampY)" r="5.2" fill="@(on ? LampColor(lampLight) : "#2a2e33")" />
+                }
+            </g>
+
+            @if (status.Closed)
+            {
+                Box barrier = Place(approach, 272, 222, 86, 46); // on the stop line, clear of the queue
+                <image class="barricade" href="@(approach is Direction.North or Direction.South ? "img/kitbitz/barricade-h.png" : "img/kitbitz/barricade-v.png")"
+                       x="@F(barrier.X)" y="@F(barrier.Y)" width="@F(barrier.W)" height="@F(barrier.H)" />
+            }
+
+            @{ var (labelX, labelY) = LabelAt(approach); }
+            <rect class="label" x="@(labelX - 65)" y="@(labelY - 17)" width="130" height="34" rx="17" />
+            <text class="label-text" x="@labelX" y="@labelY" text-anchor="middle" dominant-baseline="central">@Name(approach) · @status.Waiting</text>
+        </g>
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public Simulation Simulation { get; set; } = default!;
+
+    private const int MaxCars = 5;
+    private static readonly Direction[] Approaches = [Direction.North, Direction.East, Direction.South, Direction.West];
+    private static readonly Turn[] Lanes = [Turn.Right, Turn.Straight, Turn.Left]; // curb to centre line
+    private static readonly string[] CarColors = ["#e5534b", "#3b82c4", "#f2c14e", "#2a9d8f", "#f4f1ea", "#e07b39", "#7b5ea7"];
+    private static readonly (int X, int Y)[] Sidewalks = [(-40, -40), (450, -40), (-40, 450), (450, 450)];
+    private static readonly (int X, int Y)[] Blocks = [(-40, -40), (486, -40), (-40, 486), (486, 486)];
+    private static readonly (int X, int Y)[] Trees = [(190, 70), (520, 80), (200, 640), (520, 640)];
+
+    private readonly record struct Box(double X, double Y, double W, double H);
+
+    // Turns a rectangle drawn for the North approach into the given approach (rotation about 360,360).
+    private static Box Place(Direction approach, double x, double y, double w, double h) => approach switch
+    {
+        Direction.North => new Box(x, y, w, h),
+        Direction.East => new Box(720 - y - h, x, h, w),
+        Direction.South => new Box(720 - x - w, 720 - y - h, w, h),
+        _ => new Box(y, 720 - x - w, h, w)
+    };
+
+    private static (double X, double Y) Point(Direction approach, double x, double y) => approach switch
+    {
+        Direction.North => (x, y),
+        Direction.East => (720 - y, x),
+        Direction.South => (720 - x, 720 - y),
+        _ => (y, 720 - x)
+    };
+
+    private static (int X, int Y) LabelAt(Direction approach) => approach switch
+    {
+        Direction.North => (150, 200),
+        Direction.East => (570, 200),
+        Direction.South => (570, 520),
+        _ => (150, 520)
+    };
+
+    private static int Waiting(DirectionStatus status, Turn turn) => turn switch
+    {
+        Turn.Straight => status.Straight,
+        Turn.Right => status.Right,
+        _ => status.Left
+    };
+
+    // Cars beyond the drawn ones, capped so the badge stays inside its lane.
+    private static string Hidden(int waiting) => waiting - MaxCars > 99 ? "99+" : $"+{waiting - MaxCars}";
+
+    private static string ArrowShaft(Turn turn, int cx) => turn switch
+    {
+        Turn.Straight => $"M{cx} 176V200",
+        Turn.Right => $"M{cx + 3} 176V196Q{cx + 3} 202 {cx - 3} 202",
+        _ => $"M{cx - 3} 176V196Q{cx - 3} 202 {cx + 3} 202"
+    };
+
+    private static string ArrowHead(Turn turn, int cx) => turn switch
+    {
+        Turn.Straight => $"M{cx - 6} 198L{cx} 210L{cx + 6} 198Z",
+        Turn.Right => $"M{cx - 3} 196L{cx - 10} 202L{cx - 3} 208Z",
+        _ => $"M{cx + 3} 196L{cx + 10} 202L{cx + 3} 208Z"
+    };
+
+    private static string LampColor(Light light) => light switch
+    {
+        Light.Red => "#e5534b",
+        Light.Yellow => "#f2c14e",
+        _ => "#6cc04a"
+    };
+
+    private static string Name(Direction approach) => approach switch
+    {
+        Direction.North => "Хойд",
+        Direction.East => "Зүүн",
+        Direction.South => "Урд",
+        _ => "Баруун"
+    };
+
+    private static string LightName(Light light) => light switch
+    {
+        Light.Green => "ногоон",
+        Light.Yellow => "шар",
+        _ => "улаан"
+    };
+
+    private string Summary()
+    {
+        var text = new StringBuilder("Уулзварын зураг.");
+        foreach (Direction approach in Approaches)
+        {
+            DirectionStatus status = Simulation.GetStatus(approach);
+            text.Append($" {Name(approach)}: {LightName(status.Light)} гэрэл, {status.Waiting} машин хүлээж байна");
+            text.Append(status.Closed ? ", хаалттай." : ".");
+        }
+
+        return text.ToString();
+    }
+
+    private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

@@ -31,18 +31,7 @@
                 </div>
             </div>
 
-            <div class="intersection" aria-label="Дөрвөн чиглэлийн төлөв">
-                <div class="road vertical"></div><div class="road horizontal"></div><div class="junction"></div>
-                @foreach (Direction approach in Directions)
-                {
-                    DirectionStatus status = simulation.GetStatus(approach);
-                    <div class="approach @approach.ToString().ToLowerInvariant()" data-approach="@approach">
-                        <span class="signal @status.Light.ToString().ToLowerInvariant()"></span>
-                        <div><strong>@DirectionName(approach)</strong><small>@(status.Closed ? "Хаалттай" : LightName(status.Light))</small></div>
-                        <b>@status.Waiting</b>
-                    </div>
-                }
-            </div>
+            <IntersectionView Simulation="simulation" />
 
             <div class="table-wrapper" tabindex="0" aria-label="Чиглэл тус бүрийн тоо">
                 <table>
@@ -258,13 +247,6 @@
         Direction.South => "Урд",
         Direction.West => "Баруун",
         _ => throw new ArgumentOutOfRangeException(nameof(value))
-    };
-
-    private static string LightName(Light value) => value switch
-    {
-        Light.Green => "Ногоон",
-        Light.Yellow => "Шар",
-        _ => "Улаан"
     };
 
     public void Dispose() => Pause();
