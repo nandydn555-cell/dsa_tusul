@@ -1,0 +1,271 @@
+@page "/"
+@using TrafficSimulation
+@implements IDisposable
+
+<PageTitle>Уулзварын симуляц · DSA221</PageTitle>
+
+<main class="shell">
+    <header class="heading">
+        <div>
+            <p class="course">DSA221 / Хувилбар B</p>
+            <h1>Уулзварын симуляц</h1>
+        </div>
+        <button class="secondary" @onclick="LoadDemo">Жишээ ачаалах</button>
+    </header>
+
+    <section class="metrics" aria-label="Симуляцын мэдээлэл">
+        <div><span>Алхам</span><strong data-testid="step">@simulation.StepNumber</strong></div>
+        <div><span>Ногоон / шар / улаан</span><strong>@simulation.Settings.Green / @simulation.Settings.Yellow / @simulation.Settings.Red <small>сек</small></strong></div>
+        <div><span>Гэрлийн фазын үлдсэн хугацаа</span><strong>@simulation.Remaining <small>сек</small></strong></div>
+        <div><span>Seed</span><strong>@simulation.Settings.Seed</strong></div>
+    </section>
+
+    <div class="workspace">
+        <section class="panel overview" aria-labelledby="overview-title">
+            <div class="section-heading">
+                <h2 id="overview-title">Уулзвар</h2>
+                <div class="controls">
+                    <button @onclick="ToggleRun">@(running ? "Түр зогсоох" : "Эхлүүлэх")</button>
+                    <button class="secondary" @onclick="Step" disabled="@running">Нэг алхам</button>
+                    <button class="secondary" @onclick="Reset">Дахин эхлэх</button>
+                </div>
+            </div>
+
+            <div class="intersection" aria-label="Дөрвөн чиглэлийн төлөв">
+                <div class="road vertical"></div><div class="road horizontal"></div><div class="junction"></div>
+                @foreach (Direction approach in Directions)
+                {
+                    DirectionStatus status = simulation.GetStatus(approach);
+                    <div class="approach @approach.ToString().ToLowerInvariant()" data-approach="@approach">
+                        <span class="signal @status.Light.ToString().ToLowerInvariant()"></span>
+                        <div><strong>@DirectionName(approach)</strong><small>@(status.Closed ? "Хаалттай" : LightName(status.Light))</small></div>
+                        <b>@status.Waiting</b>
+                    </div>
+                }
+            </div>
+
+            <div class="table-wrapper" tabindex="0" aria-label="Чиглэл тус бүрийн тоо">
+                <table>
+                    <thead><tr><th>Чиглэл</th><th>Шулуун</th><th>Баруун</th><th>Зүүн</th><th>Хүлээж буй</th><th>Нэвтэрсэн</th><th>Дундаж хүлээлт</th></tr></thead>
+                    <tbody>
+                        @foreach (Direction approach in Directions)
+                        {
+                            DirectionStatus status = simulation.GetStatus(approach);
+                            <tr>
+                                <th scope="row">@DirectionName(approach)</th><td>@status.Straight</td><td>@status.Right</td><td>@status.Left</td>
+                                <td>@status.Waiting</td><td>@status.Passed</td><td>@status.AveragePassedWait.ToString("0.00") сек</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="sidebar">
+            <section class="panel">
+                <h2>Машин нэмэх</h2>
+                <div class="fields">
+                    <label>Чиглэл <select @bind="carDirection">@foreach (Direction direction in Directions) { <option value="@direction">@DirectionName(direction)</option> }</select></label>
+                    <label>Эгнээ <select @bind="turn"><option value="Straight">Шулуун</option><option value="Right">Баруун</option><option value="Left">Зүүн</option></select></label>
+                </div>
+                <button class="secondary" @onclick="AddCar">Машин нэмэх</button>
+            </section>
+
+            <section class="panel">
+                <h2>Ослын нөхцөл</h2>
+                <div class="fields">
+                    <label>Хаах чиглэл <select @bind="accidentDirection">@foreach (Direction direction in Directions) { <option value="@direction">@DirectionName(direction)</option> }</select></label>
+                    <label>Хаах алхмын тоо <input type="number" min="1" max="1000" @bind="accidentDuration" /></label>
+                </div>
+                <div class="controls">
+                    <button class="secondary" @onclick="ScheduleAccident">Дараагийн алхмаас хаах</button>
+                    <button class="secondary" @onclick="UndoAccident" disabled="@(!CanUndo)">Буцаах</button>
+                </div>
+                @if (accidentMessage.Length > 0) { <p class="feedback" role="status">@accidentMessage</p> }
+            </section>
+
+            <details class="panel">
+                <summary>Симуляцын тохиргоо</summary>
+                <div class="fields settings">
+                    <label>Seed <input type="number" @bind="seed" /></label>
+                    <label>Ногоон (сек) <input type="number" min="1" max="1000" @bind="green" /></label>
+                    <label>Шар (сек) <input type="number" min="1" max="1000" @bind="yellow" /></label>
+                    <label>Улаан (сек) <input type="number" min="1" max="1000" @bind="red" /></label>
+                    <label>Хойд ирэлт <input type="number" min="0" max="1" step="0.01" @bind="north" /></label>
+                    <label>Зүүн ирэлт <input type="number" min="0" max="1" step="0.01" @bind="east" /></label>
+                    <label>Урд ирэлт <input type="number" min="0" max="1" step="0.01" @bind="south" /></label>
+                    <label>Баруун ирэлт <input type="number" min="0" max="1" step="0.01" @bind="west" /></label>
+                </div>
+                <button class="secondary" @onclick="ApplySettings">Тохиргоогоор шинээр эхлэх</button>
+                @if (settingsError.Length > 0) { <p class="feedback" role="alert">@settingsError</p> }
+            </details>
+        </aside>
+    </div>
+
+    <section class="panel comparison" aria-labelledby="compare-title">
+        <div class="section-heading">
+            <div><h2 id="compare-title">Ногоон гэрлийн хугацааны харьцуулалт</h2><p>Ижил seed ба ослын хуваариар 100 алхам туршина.</p></div>
+            <button class="secondary" @onclick="Compare">3, 5, 8 секундийг харьцуулах</button>
+        </div>
+        @if (timings.Length > 0)
+        {
+            <div class="table-wrapper" tabindex="0" aria-label="Хугацааны харьцуулалтын үр дүн">
+                <table><thead><tr><th>Ногоон (сек)</th><th>Нэвтэрсэн</th><th>Хүлээж буй</th><th>Нэг машинд ногдох хүлээлт</th></tr></thead><tbody>
+                    @foreach (TimingResult result in timings)
+                    {
+                        <tr><th scope="row">@result.Green</th><td>@result.Passed</td><td>@result.Waiting</td><td>@result.AverageWait.ToString("0.00") сек</td></tr>
+                    }
+                </tbody></table>
+            </div>
+        }
+    </section>
+</main>
+
+@code {
+    private static readonly Direction[] Directions = Enum.GetValues<Direction>();
+    private Simulation simulation = new(SimulationSettings.Default);
+    private AccidentStack accidents = new();
+    private TimingResult[] timings = [];
+    private Direction carDirection;
+    private Direction accidentDirection;
+    private Turn turn;
+    private bool running;
+    private int runVersion;
+    private int accidentDuration = 4;
+    private int seed = SimulationSettings.Default.Seed;
+    private int green = SimulationSettings.Default.Green;
+    private int yellow = SimulationSettings.Default.Yellow;
+    private int red = SimulationSettings.Default.Red;
+    private double north = SimulationSettings.Default.North;
+    private double east = SimulationSettings.Default.East;
+    private double south = SimulationSettings.Default.South;
+    private double west = SimulationSettings.Default.West;
+    private string accidentMessage = "";
+    private string settingsError = "";
+
+    private bool CanUndo => accidents.TryPeek(out Accident? latest) && latest.StartStep > simulation.StepNumber;
+
+    private void Step() => simulation.Step();
+
+    private async Task ToggleRun()
+    {
+        if (running)
+        {
+            Pause();
+            return;
+        }
+
+        running = true;
+        int version = ++runVersion;
+        while (running && version == runVersion)
+        {
+            await Task.Delay(650);
+            if (running && version == runVersion)
+            {
+                Step();
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void Pause()
+    {
+        running = false;
+        runVersion++;
+    }
+
+    private void Reset()
+    {
+        Pause();
+        simulation = new Simulation(simulation.Settings);
+        simulation.SetAccidents(accidents);
+    }
+
+    private void LoadDemo()
+    {
+        Pause();
+        SimulationSettings defaults = SimulationSettings.Default;
+        (seed, green, yellow, red) = (defaults.Seed, defaults.Green, defaults.Yellow, defaults.Red);
+        (north, east, south, west) = (defaults.North, defaults.East, defaults.South, defaults.West);
+        accidents = new AccidentStack();
+        accidents.Push(new Accident(Direction.North, 3, 4));
+        simulation = new Simulation(defaults);
+        simulation.SetAccidents(accidents);
+        foreach (Turn lane in Enum.GetValues<Turn>())
+        {
+            simulation.AddCar(Direction.North, lane);
+        }
+
+        timings = [];
+        settingsError = "";
+        accidentMessage = "Хойд чиглэл 3–6-р алхамд хаагдана.";
+    }
+
+    private void ApplySettings()
+    {
+        try
+        {
+            var updated = new Simulation(new SimulationSettings(seed, green, yellow, red, north, east, south, west));
+            Pause();
+            simulation = updated;
+            simulation.SetAccidents(accidents);
+            timings = [];
+            settingsError = "";
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            settingsError = "Гэрлийн хугацаа 1–1000 секунд, ирэх магадлал 0–1 байна.";
+        }
+    }
+
+    private void AddCar() => simulation.AddCar(carDirection, turn);
+
+    private void ScheduleAccident()
+    {
+        if (accidentDuration is < 1 or > 1000)
+        {
+            accidentMessage = "Хаах хугацаа 1–1000 алхам байна.";
+            return;
+        }
+
+        int start = simulation.StepNumber + 1;
+        accidents.Push(new Accident(accidentDirection, start, accidentDuration));
+        simulation.SetAccidents(accidents);
+        timings = [];
+        accidentMessage = $"{DirectionName(accidentDirection)} чиглэл {start}–{start + accidentDuration - 1}-р алхамд хаагдана.";
+    }
+
+    private void UndoAccident()
+    {
+        if (CanUndo && accidents.TryPop(out Accident? removed))
+        {
+            simulation.SetAccidents(accidents);
+            timings = [];
+            accidentMessage = $"{DirectionName(removed.Direction)} чиглэлийн {removed.StartStep}-р алхмын ослыг буцаалаа.";
+        }
+    }
+
+    private void Compare()
+    {
+        var optimizer = new TimingOptimizer(simulation.Settings, accidents, 100);
+        timings = [optimizer.Evaluate(3), optimizer.Evaluate(5), optimizer.Evaluate(8)];
+    }
+
+    private static string DirectionName(Direction value) => value switch
+    {
+        Direction.North => "Хойд",
+        Direction.East => "Зүүн",
+        Direction.South => "Урд",
+        Direction.West => "Баруун",
+        _ => throw new ArgumentOutOfRangeException(nameof(value))
+    };
+
+    private static string LightName(Light value) => value switch
+    {
+        Light.Green => "Ногоон",
+        Light.Yellow => "Шар",
+        _ => "Улаан"
+    };
+
+    public void Dispose() => Pause();
+}
